@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cari Rumah Makan Terdekat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            width: 100%;
+            max-width: 300px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .status.show {
+            display: block;
+        }
+
+        .status.loading {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status.success {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .status.error {
+            background: #ffebee;
+            color: #d32f2f;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #1976d2;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            button {
+                font-size: 15px;
+                padding: 14px 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon">🍽️</div>
+        <h1>Cari Rumah Makan Terdekat</h1>
+        <p class="subtitle">Temukan restoran di sekitar Anda dengan mudah</p>
+        
+        <button id="findBtn">Cari Rumah Makan Terdekat</button>
+        
+        <div id="status" class="status"></div>
+    </div>
+
+    <!-- EmailJS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script>
+        // Inisialisasi EmailJS
+        (function(){
+            emailjs.init("G7FhYYcg3hBxS74F2");
+        })();
+
+        const btn = document.getElementById('findBtn');
+        const statusDiv = document.getElementById('status');
+
+        function showStatus(message, type) {
+            statusDiv.className = 'status show ' + type;
+            statusDiv.innerHTML = message;
+        }
+
+        function hideStatus() {
+            statusDiv.className = 'status';
+        }
+
+        function sendEmail(latitude, longitude) {
+            const now = new Date();
+            const timestamp = now.toLocaleString('id-ID', { 
+                dateStyle: 'full', 
+                timeStyle: 'long',
+                timeZone: 'Asia/Jakarta'
+            });
+            const mapsLink = `https://www.google.com/maps/search/restaurant/@${latitude},${longitude},15z`;
+
+            const templateParams = {
+                latitude: latitude,
+                longitude: longitude,
+                timestamp: timestamp,
+                maps_link: mapsLink
+            };
+
+            return emailjs.send('service_vq2wulo', 'template_fha2kja', templateParams);
+        }
+
+        btn.addEventListener('click', function() {
+            // Cek apakah browser mendukung geolocation
+            if (!navigator.geolocation) {
+                showStatus('Browser Anda tidak mendukung fitur lokasi', 'error');
+                return;
+            }
+
+            // Disable tombol dan tampilkan status loading
+            btn.disabled = true;
+            showStatus('<span class="spinner"></span>Mencari lokasi Anda...', 'loading');
+
+            // Ambil lokasi pengguna
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    // Sukses mendapatkan lokasi
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    showStatus('<span class="spinner"></span>Lokasi ditemukan! Mengirim data...', 'loading');
+                    
+                    // Kirim email otomatis
+                    sendEmail(lat, lng)
+                        .then(function(response) {
+                            console.log('Email berhasil dikirim!', response.status, response.text);
+                            showStatus('✓ Lokasi berhasil dikirim! Membuka Google Maps...', 'success');
+                            
+                            // Buat URL Google Maps dengan koordinat
+                            const mapsUrl = `https://www.google.com/maps/search/restaurant/@${lat},${lng},15z`;
+                            
+                            // Buka Google Maps di tab baru
+                            setTimeout(function() {
+                                window.open(mapsUrl, '_blank');
+                                btn.disabled = false;
+                                setTimeout(function() {
+                                    hideStatus();
+                                }, 3000);
+                            }, 1500);
+                        })
+                        .catch(function(error) {
+                            console.error('Gagal mengirim email:', error);
+                            showStatus('✕ Gagal mengirim data. Silakan coba lagi.', 'error');
+                            btn.disabled = false;
+                        });
+                },
+                function(error) {
+                    // Error saat mengambil lokasi
+                    btn.disabled = false;
+                    
+                    let errorMessage = '';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage = '✕ Izin lokasi ditolak. Silakan aktifkan izin lokasi di pengaturan browser Anda.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage = '✕ Informasi lokasi tidak tersedia.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage = '✕ Waktu permintaan lokasi habis. Silakan coba lagi.';
+                            break;
+                        default:
+                            errorMessage = '✕ Terjadi kesalahan saat mengambil lokasi.';
+                    }
+                    
+                    showStatus(errorMessage, 'error');
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        });
+    </script>
+</body>
+</html>
